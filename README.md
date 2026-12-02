@@ -1,0 +1,69 @@
+# SoleGraph
+
+**온톨로지 기반 의사결정 지원 플랫폼** — 흩어진 제조 데이터를 하나의 온톨로지(지식 그래프)로 통합하고, LLM 에이전트가 그 위에서 근거와 함께 답하고 조치를 제안하며, 운영자가 승인한 조치만 원천 데이터에 반영(Writeback)됩니다.
+
+데모 도메인은 가상의 부산 신발 OEM 공장입니다. 온톨로지는 YAML로만 정의하므로 다른 도메인으로 교체할 수 있습니다.
+
+> 🚧 개발 중 (2026-12). 진행 상황은 아래 로드맵을 참고하세요.
+
+## 무엇을 할 수 있나 (목표 시나리오)
+
+1. **영향도 분석** — "공급사 A의 EVA 납기가 5일 늦어지면 어떤 브랜드 주문이 위험한가?"
+2. **품질 원인 추적** — "이번 주 접착 불량이 늘어난 원인은?" 불량 → 생산오더 → 투입 로트 → 공급사를 역추적하고 품질 매뉴얼을 인용
+3. **조치 제안과 승인** — 에이전트가 "로트 격리" 액션을 제안, 운영자가 승인하면 그래프와 원천 DB가 함께 갱신
+
+## 아키텍처
+
+```
+운영자 UI (React)
+   │                 ┌──────────────────────────┐
+   ├──► Ontology API (FastAPI, async) ◄── 도구 호출 ── AI 에이전트 (LLM tool use)
+   │        │                                          │
+   │        ▼                                          ▼
+   │   온톨로지 그래프 (Neo4j)                     문서 RAG (pgvector)
+   │        ▲
+   │   동기화 파이프라인 (YAML 온톨로지 정의)
+   │        ▲
+   └── 원천 데이터 (PostgreSQL)  ◄── Writeback (승인된 액션)
+```
+
+| 영역 | 기술 |
+| --- | --- |
+| API | Python 3.12, FastAPI (async) |
+| 원천 데이터 / 벡터 | PostgreSQL 16 + pgvector |
+| 온톨로지 | Neo4j 5 (Cypher), YAML 스키마 |
+| LLM | 자체 Provider 인터페이스 — Claude API(기본) / Ollama 로컬 모델 ([ADR-0001](docs/adr/0001-llm-provider-adapter.md)) |
+| UI | React + TypeScript, Cytoscape.js |
+| 인프라 | Docker Compose, GitHub Actions |
+
+## 빠른 시작
+
+```bash
+cp .env.example .env        # ANTHROPIC_API_KEY 입력 (또는 LLM_PROVIDER=ollama)
+docker compose up -d --build
+curl localhost:8000/health  # {"status":"ok","checks":{"postgres":"ok","neo4j":"ok"}}
+```
+
+- API 문서: http://localhost:8000/docs
+- Neo4j 브라우저: http://localhost:7474
+
+로컬 개발:
+
+```bash
+cd backend && uv sync && uv run pytest
+```
+
+## 로드맵
+
+- [x] 레포·Docker Compose·헬스체크·LLM Provider 인터페이스
+- [ ] 요구사항 정의서, 온톨로지 설계서, ERD
+- [ ] 합성 데이터 생성기 + PostgreSQL 스키마
+- [ ] YAML 온톨로지 → Neo4j 동기화 파이프라인
+- [ ] Ontology REST API (조회·탐색·영향도 분석·액션)
+- [ ] 문서 RAG, AI 에이전트
+- [ ] 운영자 UI
+- [ ] 데모 영상, 2번째 도메인 예제, 에이전트 평가셋, C# 설비 시뮬레이터
+
+## 문서
+
+- [docs/adr](docs/adr) — 설계 결정 기록
