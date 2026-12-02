@@ -56,7 +56,7 @@ cd backend && uv sync && uv run pytest
 ## 로드맵
 
 - [x] 레포·Docker Compose·헬스체크·LLM Provider 인터페이스
-- [ ] 요구사항 정의서, 온톨로지 설계서, ERD
+- [x] 요구사항 정의서, 온톨로지 설계서, ERD, 온톨로지 YAML + 검증
 - [ ] 합성 데이터 생성기 + PostgreSQL 스키마
 - [ ] YAML 온톨로지 → Neo4j 동기화 파이프라인
 - [ ] Ontology REST API (조회·탐색·영향도 분석·액션)
@@ -66,4 +66,7 @@ cd backend && uv sync && uv run pytest
 
 ## 문서
 
+- [요구사항 정의서](docs/requirements.md)
+- [온톨로지 설계서](docs/ontology-design.md)
+- [ERD](docs/erd.md)
 - [docs/adr](docs/adr) — 설계 결정 기록

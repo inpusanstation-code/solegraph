@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     neo4j_user: str = "neo4j"
     neo4j_password: str = "solegraph-dev"
 
+    ontology_path: str = ""  # empty = repo ontology/shoe_factory.yaml
+
     llm_provider: Literal["anthropic", "ollama"] = "anthropic"
     anthropic_api_key: str = ""
     anthropic_model: str = "claude-sonnet-5-5"

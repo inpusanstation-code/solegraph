@@ -1,0 +1,309 @@
+# SoleGraph ontology: shoe OEM factory
+# Object / Link / Action types. Pipeline, API and agent tools all read this file.
+# Swap this file to swap the domain. Design notes: docs/ontology-design.md
+
+ontology: shoe_factory
+version: 1
+description: 신발 OEM 공장의 주문·구매·생산·품질 데이터를 하나로 묶은 온톨로지
+
+object_types:
+  - name: Brand
+    display_name: 브랜드
+    description: 신발을 주문하는 고객사
+    source: brands
+    primary_key: brand_id
+    title_property: name
+    properties:
+      brand_id: {type: string}
+      name: {type: string}
+      country: {type: string}
+
+  - name: Supplier
+    display_name: 공급사
+    description: 원자재를 납품하는 업체
+    source: suppliers
+    primary_key: supplier_id
+    title_property: name
+    properties:
+      supplier_id: {type: string}
+      name: {type: string}
+      country: {type: string}
+      material_category: {type: string}
+      lead_time_days: {type: integer}
+      rating: {type: float}
+
+  - name: Material
+    display_name: 원자재
+    description: 가죽, 메시, EVA, 고무, 접착제, 실 등
+    source: materials
+    primary_key: material_id
+    title_property: name
+    properties:
+      material_id: {type: string}
+      name: {type: string}
+      category: {type: string, enum: [leather, mesh, eva, rubber, adhesive, thread]}
+      unit: {type: string}
+
+  - name: ShoeModel
+    display_name: 신발 모델
+    source: shoe_models
+    primary_key: model_id
+    title_property: name
+    properties:
+      model_id: {type: string}
+      name: {type: string}
+      category: {type: string}
+      season: {type: string}
+
+  - name: CustomerOrder
+    display_name: 고객주문
+    description: 브랜드가 발주한 완제품 주문
+    source: customer_orders
+    primary_key: order_id
+    title_property: order_id
+    properties:
+      order_id: {type: string}
+      qty_pairs: {type: integer}
+      due_date: {type: date}
+      status: {type: string, enum: [open, in_production, shipped, cancelled]}
+
+  - name: PurchaseOrder
+    display_name: 구매발주
+    description: 공장이 공급사에 낸 원자재 발주
+    source: purchase_orders
+    primary_key: po_id
+    title_property: po_id
+    properties:
+      po_id: {type: string}
+      qty: {type: float}
+      ordered_at: {type: date}
+      promised_date: {type: date}
+      received_date: {type: date, nullable: true}
+      status: {type: string, enum: [open, received, late, cancelled]}
+
+  - name: MaterialLot
+    display_name: 원자재 로트
+    description: 한 번에 입고된 원자재 묶음. 품질 추적의 기본 단위
+    source: material_lots
+    primary_key: lot_id
+    title_property: lot_id
+    properties:
+      lot_id: {type: string}
+      received_at: {type: date}
+      qty: {type: float}
+      status: {type: string, enum: [available, quarantined, consumed]}
+
+  - name: ProductionLine
+    display_name: 생산라인
+    source: production_lines
+    primary_key: line_id
+    title_property: name
+    properties:
+      line_id: {type: string}
+      name: {type: string}
+      process: {type: string, enum: [cutting, stitching, stockfitting, assembly, finishing]}
+
+  - name: Machine
+    display_name: 설비
+    source: machines
+    primary_key: machine_id
+    title_property: machine_id
+    properties:
+      machine_id: {type: string}
+      machine_type: {type: string}
+      installed_at: {type: date}
+
+  - name: ProductionOrder
+    display_name: 생산오더
+    description: 고객주문을 라인에서 생산하는 작업 단위
+    source: production_orders
+    primary_key: prod_order_id
+    title_property: prod_order_id
+    properties:
+      prod_order_id: {type: string}
+      planned_start: {type: date}
+      planned_end: {type: date}
+      qty_planned: {type: integer}
+      qty_good: {type: integer, nullable: true}
+      status: {type: string, enum: [planned, in_progress, done, on_hold]}
+
+  - name: Inspection
+    display_name: 품질검사
+    source: inspections
+    primary_key: inspection_id
+    title_property: inspection_id
+    properties:
+      inspection_id: {type: string}
+      inspected_at: {type: date}
+      sample_size: {type: integer}
+      defect_count: {type: integer}
+      result: {type: string, enum: [pass, fail]}
+
+  - name: Defect
+    display_name: 불량
+    source: defects
+    primary_key: defect_id
+    title_property: defect_type
+    properties:
+      defect_id: {type: string}
+      defect_type: {type: string, enum: [bond_gap, stitching, stain, size, color_mismatch]}
+      severity: {type: string, enum: [minor, major, critical]}
+
+# from_key: column holding the FROM object's primary key
+# to_key:   column holding the TO object's primary key
+link_types:
+  - name: PLACED
+    from: Brand
+    to: CustomerOrder
+    cardinality: one_to_many
+    source: {table: customer_orders, from_key: brand_id, to_key: order_id}
+
+  - name: FOR_MODEL
+    from: CustomerOrder
+    to: ShoeModel
+    cardinality: many_to_one
+    source: {table: customer_orders, from_key: order_id, to_key: model_id}
+
+  - name: OWNS_MODEL
+    from: Brand
+    to: ShoeModel
+    cardinality: one_to_many
+    source: {table: shoe_models, from_key: brand_id, to_key: model_id}
+
+  - name: USES
+    description: BOM. 모델 1켤레에 들어가는 원자재
+    from: ShoeModel
+    to: Material
+    cardinality: many_to_many
+    source: {table: bom_items, from_key: model_id, to_key: material_id}
+    properties:
+      component: {type: string}
+      qty_per_pair: {type: float}
+
+  - name: ORDERED_FROM
+    from: PurchaseOrder
+    to: Supplier
+    cardinality: many_to_one
+    source: {table: purchase_orders, from_key: po_id, to_key: supplier_id}
+
+  - name: ORDERS
+    from: PurchaseOrder
+    to: Material
+    cardinality: many_to_one
+    source: {table: purchase_orders, from_key: po_id, to_key: material_id}
+
+  - name: DELIVERED
+    from: Supplier
+    to: MaterialLot
+    cardinality: one_to_many
+    source: {table: material_lots, from_key: supplier_id, to_key: lot_id}
+
+  - name: OF_MATERIAL
+    from: MaterialLot
+    to: Material
+    cardinality: many_to_one
+    source: {table: material_lots, from_key: lot_id, to_key: material_id}
+
+  - name: FROM_PO
+    from: MaterialLot
+    to: PurchaseOrder
+    cardinality: many_to_one
+    source: {table: material_lots, from_key: lot_id, to_key: po_id}
+
+  - name: FULFILLS
+    from: ProductionOrder
+    to: CustomerOrder
+    cardinality: many_to_one
+    source: {table: production_orders, from_key: prod_order_id, to_key: order_id}
+
+  - name: RUNS_ON
+    from: ProductionOrder
+    to: ProductionLine
+    cardinality: many_to_one
+    source: {table: production_orders, from_key: prod_order_id, to_key: line_id}
+
+  - name: CONSUMED
+    description: 생산오더에 투입된 원자재 로트
+    from: ProductionOrder
+    to: MaterialLot
+    cardinality: many_to_many
+    source: {table: lot_consumption, from_key: prod_order_id, to_key: lot_id}
+    properties:
+      qty_used: {type: float}
+
+  - name: PART_OF
+    from: Machine
+    to: ProductionLine
+    cardinality: many_to_one
+    source: {table: machines, from_key: machine_id, to_key: line_id}
+
+  - name: INSPECTS
+    from: Inspection
+    to: ProductionOrder
+    cardinality: many_to_one
+    source: {table: inspections, from_key: inspection_id, to_key: prod_order_id}
+
+  - name: FOUND_IN
+    from: Defect
+    to: Inspection
+    cardinality: many_to_one
+    source: {table: defects, from_key: defect_id, to_key: inspection_id}
+
+  - name: CAUSED_BY
+    description: 불량 원인으로 지목된 설비 (없을 수 있음)
+    from: Defect
+    to: Machine
+    cardinality: many_to_one
+    source: {table: defects, from_key: defect_id, to_key: machine_id}
+
+# Every action is proposed, then approved by a person, then applied to the source DB
+# and logged in action_log. The agent can only propose.
+action_types:
+  - name: QuarantineLot
+    display_name: 로트 격리
+    description: 의심 로트를 생산에 투입하지 못하게 막는다
+    target: MaterialLot
+    parameters:
+      lot_id: {type: string, required: true}
+      reason: {type: string, required: true}
+    preconditions:
+      - {property: status, equals: available}
+    effects:
+      - {property: status, set: quarantined}
+
+  - name: ReleaseLot
+    display_name: 로트 격리 해제
+    target: MaterialLot
+    parameters:
+      lot_id: {type: string, required: true}
+      reason: {type: string, required: true}
+    preconditions:
+      - {property: status, equals: quarantined}
+    effects:
+      - {property: status, set: available}
+
+  - name: HoldProductionOrder
+    display_name: 생산오더 보류
+    description: 원자재·품질 문제로 생산을 멈춘다
+    target: ProductionOrder
+    parameters:
+      prod_order_id: {type: string, required: true}
+      reason: {type: string, required: true}
+    preconditions:
+      - {property: status, in: [planned, in_progress]}
+    effects:
+      - {property: status, set: on_hold}
+
+  - name: RescheduleProductionOrder
+    display_name: 생산오더 일정 변경
+    target: ProductionOrder
+    parameters:
+      prod_order_id: {type: string, required: true}
+      planned_start: {type: date, required: true}
+      planned_end: {type: date, required: true}
+      reason: {type: string, required: true}
+    preconditions:
+      - {property: status, in: [planned, on_hold]}
+    effects:
+      - {property: planned_start, from_parameter: planned_start}
+      - {property: planned_end, from_parameter: planned_end}
