@@ -25,6 +25,13 @@ class BadRequestError(AppError):
     code = "bad_request"
 
 
+class ConflictError(AppError):
+    """The request is valid but the object's current state doesn't allow it."""
+
+    status_code = 409
+    code = "conflict"
+
+
 class UpstreamUnavailableError(AppError):
     """A dependency (database, LLM provider) did not respond."""
 

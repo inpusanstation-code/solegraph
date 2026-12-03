@@ -59,6 +59,11 @@ curl "localhost:8000/functions/defect-root-cause?defect_type=bond_gap"
 # 객체 조회·필터·이웃 그래프
 curl "localhost:8000/objects/MaterialLot?status=available&limit=5"
 curl "localhost:8000/objects/MaterialLot/LOT-ADH-02-1110/neighbors?depth=2"
+# 액션: 의심 로트 격리 제안 → 승인 (승인 전에는 아무것도 바뀌지 않음)
+curl -X POST localhost:8000/actions/QuarantineLot -H 'content-type: application/json' \
+  -d '{"parameters":{"lot_id":"LOT-ADH-02-1110","reason":"bond_gap 급증"},"proposed_by":"qa"}'
+curl -X POST localhost:8000/actions/1/approve -H 'content-type: application/json' \
+  -d '{"decided_by":"manager"}'
 ```
 
 로컬 개발:
@@ -75,7 +80,7 @@ SOLEGRAPH_DB_TESTS=1 uv run pytest tests/integration   # DB 컨테이너가 떠 
 - [x] 합성 데이터 생성기 + PostgreSQL 스키마 (시나리오 패턴 내장)
 - [x] YAML 온톨로지 → Neo4j 동기화 파이프라인
 - [x] Ontology REST API: 조회·탐색·영향도 분석·원인 추적
-- [ ] 액션 API (사람 승인 → 원본 DB 반영)
+- [x] 액션 API: 제안 → 사람 승인 → 원본 DB·그래프 반영, 감사 로그
 - [ ] 문서 RAG, AI 에이전트
 - [ ] 운영자 UI
 - [ ] 데모 영상, 2번째 도메인 예제, 에이전트 평가셋, C# 설비 시뮬레이터
