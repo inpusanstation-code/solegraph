@@ -44,6 +44,7 @@ docker compose up -d --build
 curl localhost:8000/health  # {"status":"ok","checks":{"postgres":"ok","neo4j":"ok"}}
 docker compose exec api uv run --no-dev python -m app.seed.load      # 합성 공장 데이터 적재
 docker compose exec api uv run --no-dev python -m app.pipeline.sync  # 온톨로지 그래프 생성
+docker compose exec api uv run --no-dev python -m app.rag.ingest     # 현장 문서 검색 색인
 ```
 
 - API 문서: http://localhost:8000/docs
@@ -59,6 +60,8 @@ curl "localhost:8000/functions/defect-root-cause?defect_type=bond_gap"
 # 객체 조회·필터·이웃 그래프
 curl "localhost:8000/objects/MaterialLot?status=available&limit=5"
 curl "localhost:8000/objects/MaterialLot/LOT-ADH-02-1110/neighbors?depth=2"
+# 현장 문서(매뉴얼·SOP) 검색
+curl -G localhost:8000/documents/search --data-urlencode "q=접착 들뜸이 급증하면?"
 # 액션: 의심 로트 격리 제안 → 승인 (승인 전에는 아무것도 바뀌지 않음)
 curl -X POST localhost:8000/actions/QuarantineLot -H 'content-type: application/json' \
   -d '{"parameters":{"lot_id":"LOT-ADH-02-1110","reason":"bond_gap 급증"},"proposed_by":"qa"}'
@@ -81,7 +84,8 @@ SOLEGRAPH_DB_TESTS=1 uv run pytest tests/integration   # DB 컨테이너가 떠 
 - [x] YAML 온톨로지 → Neo4j 동기화 파이프라인
 - [x] Ontology REST API: 조회·탐색·영향도 분석·원인 추적
 - [x] 액션 API: 제안 → 사람 승인 → 원본 DB·그래프 반영, 감사 로그
-- [ ] 문서 RAG, AI 에이전트
+- [x] 문서 RAG: 품질 매뉴얼·SOP 검색 (pgvector, 임베딩 교체 가능)
+- [ ] AI 에이전트
 - [ ] 운영자 UI
 - [ ] 데모 영상, 2번째 도메인 예제, 에이전트 평가셋, C# 설비 시뮬레이터
 

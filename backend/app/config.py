@@ -25,6 +25,12 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "qwen3:8b"
 
+    # Document search (RAG). "hash" works offline with no model download;
+    # "ollama" uses a real multilingual embedding model for better recall.
+    embed_provider: Literal["hash", "ollama"] = "hash"
+    ollama_embed_model: str = "bge-m3"
+    knowledge_path: str = ""  # empty = repo knowledge/
+
     @property
     def postgres_dsn(self) -> str:
         return (

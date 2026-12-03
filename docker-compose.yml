@@ -30,7 +30,8 @@ services:
       POSTGRES_HOST: postgres
       NEO4J_URI: bolt://neo4j:7687
       ONTOLOGY_PATH: /ontology/shoe_factory.yaml
-    volumes: ["./ontology:/ontology:ro"]
+      KNOWLEDGE_PATH: /knowledge
+    volumes: ["./ontology:/ontology:ro", "./knowledge:/knowledge:ro"]
     ports: ["8000:8000"]
     depends_on:
       postgres: {condition: service_healthy}
