@@ -191,6 +191,9 @@ async def approve(onto: Ontology, action_id: int, decided_by: str) -> dict:
     then write the change to the source database and mirror it into the graph."""
     async with postgres.get_engine().begin() as conn:
         log = await _lock_proposed(conn, action_id)
+        if log.proposed_by == decided_by:
+            # separation of duties: nobody approves their own proposal
+            raise ConflictError("you cannot approve your own proposal")
         action = action_type_or_404(onto, log.action_type)
         obj = _target(onto, action)
         params = log.parameters

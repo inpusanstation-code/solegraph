@@ -96,6 +96,14 @@ async def test_stale_proposal_fails_on_approval(client):
     assert r["status"] == "failed" and "quarantined" in r["note"]
 
 
+async def test_cannot_approve_own_proposal(client):
+    body = {"parameters": {"lot_id": "LOT-ADH-01-1114", "reason": "x"}, "proposed_by": "kim"}
+    proposal = (await client.post("/actions/QuarantineLot", json=body)).json()
+    r = await client.post(f"/actions/{proposal['action_id']}/approve", json={"decided_by": "kim"})
+    assert r.status_code == 409
+    await client.post(f"/actions/{proposal['action_id']}/reject", json={"decided_by": "kim"})
+
+
 async def test_unknown_action_and_object(client):
     assert (
         await client.post("/actions/Explode", json={"parameters": {}, "proposed_by": "x"})

@@ -12,6 +12,14 @@
 2. **품질 원인 추적** — "이번 주 접착 불량이 늘어난 원인은?" 불량 → 생산오더 → 투입 로트 → 공급사를 역추적하고 품질 매뉴얼을 인용
 3. **조치 제안과 승인** — 에이전트가 "로트 격리" 액션을 제안, 운영자가 승인하면 그래프와 원천 DB가 함께 갱신
 
+## 화면
+
+| 분석: 납품 지연 영향도 · 불량 원인 추적 | 결재함: 사람 승인 · 감사 로그 |
+| --- | --- |
+| ![분석](docs/screenshots/analysis.png) | ![결재함](docs/screenshots/inbox.png) |
+
+![탐색기: 객체 속성과 관계도](docs/screenshots/explorer.png)
+
 ## 아키텍처
 
 ```
@@ -47,6 +55,7 @@ docker compose exec api uv run --no-dev python -m app.pipeline.sync  # 온톨로
 docker compose exec api uv run --no-dev python -m app.rag.ingest     # 현장 문서 검색 색인
 ```
 
+- **운영자 화면: http://localhost:5173**
 - API 문서: http://localhost:8000/docs
 - Neo4j 브라우저: http://localhost:7474
 
@@ -72,7 +81,7 @@ curl -X POST localhost:8000/actions/1/approve -H 'content-type: application/json
   -d '{"decided_by":"manager"}'
 ```
 
-로컬 개발:
+로컬 개발 (UI는 `cd frontend && npm install && npm run dev`, API를 8000번에 띄운 상태):
 
 ```bash
 cd backend && uv sync && uv run pytest
@@ -89,7 +98,7 @@ SOLEGRAPH_DB_TESTS=1 uv run pytest tests/integration   # DB 컨테이너가 떠 
 - [x] 액션 API: 제안 → 사람 승인 → 원본 DB·그래프 반영, 감사 로그
 - [x] 문서 RAG: 품질 매뉴얼·SOP 검색 (pgvector, 임베딩 교체 가능)
 - [x] AI 에이전트: 온톨로지·분석 함수·문서 검색·액션 제안을 도구로 쓰는 tool-use 루프
-- [ ] 운영자 UI
+- [x] 운영자 UI: 분석 · 탐색기(관계도) · AI 채팅 · 결재함 (본인 제안 승인 금지)
 - [ ] 데모 영상, 2번째 도메인 예제, 에이전트 평가셋, C# 설비 시뮬레이터
 
 ## 문서
