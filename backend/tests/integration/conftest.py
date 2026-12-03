@@ -12,7 +12,6 @@ import pytest
 from app.db import graph, postgres
 
 
-
 def pytest_collection_modifyitems(config, items):
     if os.environ.get("SOLEGRAPH_DB_TESTS") == "1":
         return
