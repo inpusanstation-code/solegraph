@@ -19,6 +19,7 @@ TODAY = date(2026, 12, 1)  # fixed "now" so the data never drifts
 START = date(2026, 9, 1)
 
 DELAY_SUPPLIER_ID = "SUP-EVA-1"
+RUSH_ORDER_ID = "CO-0151"
 BAD_ADHESIVE_ID = "MAT-ADH-02"
 BAD_LOT_ID = "LOT-ADH-02-1110"
 BAD_MACHINE_ID = "M-STI1-03"
@@ -323,6 +324,46 @@ def generate(seed: int = 42) -> dict[str, list[dict]]:
                     "_model_id": model["model_id"],
                 }
             )
+
+    # Planted rush order (SC-1): a short-deadline order whose production starts
+    # right after a delay-supplier delivery, so a few days' delay makes it late.
+    delayed_po = min(
+        (
+            po
+            for po in t["purchase_orders"]
+            if po["supplier_id"] == DELAY_SUPPLIER_ID and po["status"] == "open"
+        ),
+        key=lambda po: (po["promised_date"], po["po_id"]),
+    )
+    rush_model = next(
+        b["model_id"] for b in t["bom_items"] if b["material_id"] == delayed_po["material_id"]
+    )
+    rush_brand = next(m["brand_id"] for m in t["shoe_models"] if m["model_id"] == rush_model)
+    rush_start = delayed_po["promised_date"] + timedelta(days=1)
+    t["customer_orders"].append(
+        {
+            "order_id": RUSH_ORDER_ID,
+            "brand_id": rush_brand,
+            "model_id": rush_model,
+            "qty_pairs": 1200,
+            "due_date": rush_start + timedelta(days=8),
+            "status": "open",
+        }
+    )
+    po_counter += 1
+    t["production_orders"].append(
+        {
+            "prod_order_id": f"PRD-{po_counter:04d}",
+            "order_id": RUSH_ORDER_ID,
+            "line_id": ASSEMBLY_LINES[0],
+            "planned_start": rush_start,
+            "planned_end": rush_start + timedelta(days=6),
+            "qty_planned": 1200,
+            "qty_good": None,
+            "status": "planned",
+            "_model_id": rush_model,
+        }
+    )
 
     order_status = {}
     for p in t["production_orders"]:
