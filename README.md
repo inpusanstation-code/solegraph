@@ -42,7 +42,8 @@
 cp .env.example .env        # ANTHROPIC_API_KEY 입력 (또는 LLM_PROVIDER=ollama)
 docker compose up -d --build
 curl localhost:8000/health  # {"status":"ok","checks":{"postgres":"ok","neo4j":"ok"}}
-docker compose exec api uv run --no-dev python -m app.seed.load   # 합성 공장 데이터 적재
+docker compose exec api uv run --no-dev python -m app.seed.load      # 합성 공장 데이터 적재
+docker compose exec api uv run --no-dev python -m app.pipeline.sync  # 온톨로지 그래프 생성
 ```
 
 - API 문서: http://localhost:8000/docs
@@ -52,6 +53,7 @@ docker compose exec api uv run --no-dev python -m app.seed.load   # 합성 공�
 
 ```bash
 cd backend && uv sync && uv run pytest
+SOLEGRAPH_DB_TESTS=1 uv run pytest tests/integration   # DB 컨테이너가 떠 있을 때
 ```
 
 ## 로드맵
@@ -59,7 +61,7 @@ cd backend && uv sync && uv run pytest
 - [x] 레포·Docker Compose·헬스체크·LLM Provider 인터페이스
 - [x] 요구사항 정의서, 온톨로지 설계서, ERD, 온톨로지 YAML + 검증
 - [x] 합성 데이터 생성기 + PostgreSQL 스키마 (시나리오 패턴 내장)
-- [ ] YAML 온톨로지 → Neo4j 동기화 파이프라인
+- [x] YAML 온톨로지 → Neo4j 동기화 파이프라인
 - [ ] Ontology REST API (조회·탐색·영향도 분석·액션)
 - [ ] 문서 RAG, AI 에이전트
 - [ ] 운영자 UI

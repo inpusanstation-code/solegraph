@@ -5,9 +5,12 @@ target doesn't have, an enum value that isn't allowed) fails at load time with a
 message that names the exact place, instead of failing later inside a query.
 """
 
+import re
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
+
+IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 PropertyKind = Literal["string", "integer", "float", "boolean", "date", "datetime"]
 
@@ -117,6 +120,22 @@ class Ontology(BaseModel):
             dupes = {n for n in names if names.count(n) > 1}
             if dupes:
                 errors.append(f"duplicate {kind} names: {sorted(dupes)}")
+
+        # Names end up in SQL and Cypher, so only plain identifiers are allowed
+        idents: list[str] = []
+        for o in self.object_types:
+            idents += [o.name, o.source, *o.properties]
+        for lk in self.link_types:
+            idents += [
+                lk.name,
+                lk.source.table,
+                lk.source.from_key,
+                lk.source.to_key,
+                *lk.properties,
+            ]
+        bad_idents = sorted({i for i in idents if not IDENT.fullmatch(i)})
+        if bad_idents:
+            errors.append(f"not plain identifiers: {bad_idents}")
 
         objects = {o.name: o for o in self.object_types}
         for link in self.link_types:

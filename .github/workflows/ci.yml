@@ -10,6 +10,24 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: solegraph
+          POSTGRES_PASSWORD: solegraph
+          POSTGRES_DB: solegraph
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U solegraph" --health-interval 5s --health-retries 10
+      neo4j:
+        image: neo4j:5-community
+        env:
+          NEO4J_AUTH: neo4j/solegraph-dev
+        ports: ["7687:7687", "7474:7474"]
+        options: >-
+          --health-cmd "wget -qO- http://localhost:7474 || exit 1"
+          --health-interval 5s --health-retries 30
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -17,3 +35,7 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest -q
+      - name: Integration tests (real Postgres + Neo4j)
+        run: uv run pytest -q tests/integration
+        env:
+          SOLEGRAPH_DB_TESTS: "1"
