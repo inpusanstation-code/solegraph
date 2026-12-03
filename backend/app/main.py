@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import actions, documents, functions, health, objects
+from app.api import actions, agent, documents, functions, health, objects
 from app.db import graph, postgres
 from app.errors import register_error_handlers
 
@@ -21,3 +21,4 @@ app.include_router(objects.router)
 app.include_router(functions.router)
 app.include_router(actions.router)
 app.include_router(documents.router)
+app.include_router(agent.router)

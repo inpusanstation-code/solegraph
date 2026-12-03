@@ -62,6 +62,9 @@ curl "localhost:8000/objects/MaterialLot?status=available&limit=5"
 curl "localhost:8000/objects/MaterialLot/LOT-ADH-02-1110/neighbors?depth=2"
 # 현장 문서(매뉴얼·SOP) 검색
 curl -G localhost:8000/documents/search --data-urlencode "q=접착 들뜸이 급증하면?"
+# AI 에이전트에게 질문 (ANTHROPIC_API_KEY 또는 Ollama 필요)
+curl -X POST localhost:8000/agent/chat -H 'content-type: application/json' \
+  -d '{"message":"11월 접착 불량이 늘었는데 원인과 조치를 알려줘"}'
 # 액션: 의심 로트 격리 제안 → 승인 (승인 전에는 아무것도 바뀌지 않음)
 curl -X POST localhost:8000/actions/QuarantineLot -H 'content-type: application/json' \
   -d '{"parameters":{"lot_id":"LOT-ADH-02-1110","reason":"bond_gap 급증"},"proposed_by":"qa"}'
@@ -85,7 +88,7 @@ SOLEGRAPH_DB_TESTS=1 uv run pytest tests/integration   # DB 컨테이너가 떠 
 - [x] Ontology REST API: 조회·탐색·영향도 분석·원인 추적
 - [x] 액션 API: 제안 → 사람 승인 → 원본 DB·그래프 반영, 감사 로그
 - [x] 문서 RAG: 품질 매뉴얼·SOP 검색 (pgvector, 임베딩 교체 가능)
-- [ ] AI 에이전트
+- [x] AI 에이전트: 온톨로지·분석 함수·문서 검색·액션 제안을 도구로 쓰는 tool-use 루프
 - [ ] 운영자 UI
 - [ ] 데모 영상, 2번째 도메인 예제, 에이전트 평가셋, C# 설비 시뮬레이터
 

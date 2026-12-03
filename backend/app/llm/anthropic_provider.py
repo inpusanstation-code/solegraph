@@ -17,7 +17,11 @@ class AnthropicProvider:
         for m in messages:
             if m.role == "tool":
                 block = {"type": "tool_result", "tool_use_id": m.tool_call_id, "content": m.content}
-                wire.append({"role": "user", "content": [block]})
+                prev = wire[-1] if wire else None
+                if prev and prev["role"] == "user" and isinstance(prev["content"], list):
+                    prev["content"].append(block)  # all results of one turn in one message
+                else:
+                    wire.append({"role": "user", "content": [block]})
             elif m.role == "assistant" and m.tool_calls:
                 blocks: list[dict] = [{"type": "text", "text": m.content}] if m.content else []
                 blocks += [
